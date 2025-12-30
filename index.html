@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商务得分计算系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        h2 {
+            color: #3498db;
+            margin: 20px 0 15px;
+            font-size: 18px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, button, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button.secondary {
+            background-color: #95a5a6;
+        }
+        button.secondary:hover {
+            background-color: #7f8c8d;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        .result-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #e8f4fd;
+            border-radius: 4px;
+        }
+        .error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        .success {
+            color: #27ae60;
+            font-size: 14px;
+            margin: 10px 0;
+            display: none;
+            text-align: center;
+        }
+        .import-area {
+            border: 2px dashed #ddd;
+            padding: 30px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .import-area:hover {
+            border-color: #3498db;
+        }
+        .import-area input {
+            display: none;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .actions button {
+            flex: 1;
+            margin-top: 0;
+        }
+        .summary {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .summary-item {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .checkbox-column {
+            width: 50px;
+        }
+        /* 导出格式选择样式 */
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .export-option {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .export-option.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        .export-option:hover {
+            border-color: #3498db;
+        }
+        /* 项目名称样式 */
+        .project-name {
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+            word-wrap: break-word;
+        }
+        /* PDF导出专用容器（优化显示） */
+        #pdfExportContainer {
+            background: #ffffff !important;
+            width: 100% !important;
+            max-width: 210mm !important;
+            padding: 10mm !important;
+            margin: 0 auto !important;
+            box-shadow: none !important;
+            border: none !important;
+            font-size: 13px !important;
+        }
+        #pdfExportContainer table {
+            font-size: 12px !important;
+        }
+        /* 核心修复：调整表格列宽分配 */
+        #resultsTable th:nth-child(1) { width: 5%; }
+        #resultsTable th:nth-child(2) { width: 32%; }
+        #resultsTable th:nth-child(3) { width: 18%; }
+        #resultsTable th:nth-child(4) { width: 14%; }
+        #resultsTable th:nth-child(5) { width: 9%; }
+        #resultsTable th:nth-child(6) { width: 8%; }
+        #resultsTable td:nth-child(2) {
+            white-space: normal !important;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>商务得分计算系统</h1>
+        
+        <!-- 项目名称 -->
+        <div class="form-group">
+            <label for="projectName">项目名称</label>
+            <input type="text" id="projectName" placeholder="请输入项目名称" required>
+            <div class="error" id="error-projectName">请输入有效的项目名称</div>
+        </div>
+        
+        <!-- 基础设置 -->
+        <h2>基础设置</h2>
+        <div class="grid">
+            <div class="form-group">
+                <label for="fullScoreWeight">满分权重</label>
+                <input type="number" id="fullScoreWeight" step="0.01" placeholder="如：100" required>
+                <div class="error" id="error-fullScoreWeight">请输入大于0的数值</div>
+            </div>
+            <div class="form-group">
+                <label for="coefficientC">抽取系数C</label>
+                <input type="number" id="coefficientC" step="0.0001" placeholder="如：0.98" required>
+                <div class="error" id="error-coefficientC">请输入大于0的数值</div>
+            </div>
+            <div class="form-group">
+                <label for="higherDeduction">高于基准价1%扣分</label>
+                <input type="number" id="higherDeduction" step="0.01" placeholder="如：0.5" required>
+                <div class="error" id="error-higherDeduction">请输入大于等于0的数值</div>
+            </div>
+            <div class="form-group">
+                <label for="lowerDeduction">低于基准价1%扣分</label>
+                <input type="number" id="lowerDeduction" step="0.01" placeholder="如：0.3" required>
+                <div class="error" id="error-lowerDeduction">请输入大于等于0的数值</div>
+            </div>
+        </div>
+        
+        <!-- Excel导入 -->
+        <h2>投标报价数据导入</h2>
+        <div class="import-area" id="importArea">
+            <p>点击或拖拽Excel文件到此处上传</p>
+            <p style="color: #777; font-size: 14px; margin-top: 10px;">支持格式：.xlsx .xls</p>
+            <input type="file" id="excelFile" accept=".xlsx,.xls">
+        </div>
+        <div class="success" id="importSuccess">文件导入成功！</div>
+        <div class="error" id="error-import">请上传有效的Excel文件</div>
+        
+        <!-- 投标单位列表 -->
+        <h2>投标单位列表</h2>
+        <div class="actions">
+            <button id="selectAllBtn" class="secondary">全选</button>
+            <button id="deselectAllBtn" class="secondary">取消全选</button>
+            <button id="sortPriceBtn" class="secondary">投标报价降序</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table id="biddersTable">
+                <thead>
+                    <tr>
+                        <th class="checkbox-column">选择</th>
+                        <th>序号</th>
+                        <th>投标人</th>
+                        <th>投标报价</th>
+                    </tr>
+                </thead>
+                <tbody id="biddersTableBody">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #777;">暂无数据，请先导入Excel文件</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 计算按钮 -->
+        <button id="calculateBtn">计算商务得分</button>
+    </div>
+    
+    <!-- 结果展示 -->
+    <div class="container result-section" id="resultContainer" style="display: none;">
+        <h2>商务得分计算结果</h2>
+        
+        <!-- PDF导出容器 -->
+        <div id="pdfExportContainer">
+            <div class="project-name" id="displayProjectName"></div>
+            
+            <div class="summary">
+                <div class="summary-item"><strong>有效报价数量：</strong> <span id="validCount"></span></div>
+                <div class="summary-item"><strong>算数平均值(A)：</strong> <span id="avgPrice"></span> 元</div>
+                <div class="summary-item"><strong>抽取系数(C)：</strong> <span id="showCoefficientC"></span></div>
+                <div class="summary-item"><strong>评分基准价：</strong> <span id="basePrice"></span> 元</div>
+                <div class="summary-item"><strong>满分权重：</strong> <span id="showFullScore"></span></div>
+            </div>
+            
+            <div style="width: 100%;">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>投标人</th>
+                            <th>投标报价</th>
+                            <th>与基准价偏差(%)</th>
+                            <th>扣分值</th>
+                            <th>商务得分</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 导出选项：PDF改为JPG -->
+        <div class="export-options">
+            <div class="export-option active" data-format="excel">Excel 格式</div>
+            <div class="export-option" data-format="jpg">JPG 格式</div>
+        </div>
+        <div class="actions">
+            <button id="exportBtn">导出结果</button>
+            <button id="resetBtn" class="secondary">重置重新计算</button>
+        </div>
+    </div>
+
+    <!-- 依赖库（移除jspdf，保留核心库） -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        // 全局变量
+        let biddersData = [];
+        let selectedExportFormat = 'excel';
+        let projectName = '';
+        
+        // DOM元素
+        const importArea = document.getElementById('importArea');
+        const excelFile = document.getElementById('excelFile');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const deselectAllBtn = document.getElementById('deselectAllBtn');
+        const sortPriceBtn = document.getElementById('sortPriceBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const pdfExportContainer = document.getElementById('pdfExportContainer');
+        const projectNameInput = document.getElementById('projectName');
+        
+        // 初始化页面
+        window.onload = function() {
+            // 导出格式选择（PDF改为JPG）
+            document.querySelectorAll('.export-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.export-option').forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                    selectedExportFormat = option.dataset.format;
+                });
+            });
+
+            // Excel导入核心事件
+            importArea.onclick = function() {
+                excelFile.click();
+            };
+
+            importArea.ondragover = function(e) {
+                e.preventDefault();
+                importArea.style.borderColor = '#3498db';
+            };
+
+            importArea.ondragleave = function() {
+                importArea.style.borderColor = '#ddd';
+            };
+
+            importArea.ondrop = function(e) {
+                e.preventDefault();
+                importArea.style.borderColor = '#ddd';
+                if (e.dataTransfer.files.length) {
+                    excelFile.files = e.dataTransfer.files;
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            };
+
+            excelFile.onchange = function() {
+                if (excelFile.files.length) {
+                    handleFileUpload(excelFile.files[0]);
+                }
+            };
+
+            // 全选/取消全选
+            selectAllBtn.onclick = function() {
+                biddersData.forEach(bidder => bidder.selected = true);
+                updateBiddersTable();
+            };
+
+            deselectAllBtn.onclick = function() {
+                biddersData.forEach(bidder => bidder.selected = false);
+                updateBiddersTable();
+            };
+
+            // 按报价排序
+            sortPriceBtn.onclick = function() {
+                biddersData.sort((a, b) => b.price - a.price);
+                updateBiddersTable();
+            };
+
+            // 计算按钮
+            calculateBtn.onclick = calculateScores;
+
+            // 导出按钮
+            exportBtn.onclick = exportResults;
+
+            // 重置按钮
+            resetBtn.onclick = resetAll;
+        };
+
+        // 文件上传处理（兼容多种列名）
+        function handleFileUpload(file) {
+            resetErrors();
+            if (!file.name.match(/\.(xlsx|xls)$/i)) {
+                showError('error-import');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                    if (jsonData.length === 0) {
+                        showError('error-import');
+                        return;
+                    }
+
+                    // 自动识别“投标人名称”相关列名
+                    biddersData = jsonData.map((item, index) => {
+                        let name = item.投标人名称 || item.投标人 || item.名称 || `投标人${index + 1}`;
+                        let price = parseFloat(item.投标报价 || item.报价 || item.金额 || 0);
+                        return {
+                            id: index + 1,
+                            name: name,
+                            price: isNaN(price) ? 0 : price,
+                            selected: true
+                        };
+                    }).filter(item => item.price > 0);
+
+                    updateBiddersTable();
+                    document.getElementById('importSuccess').style.display = 'block';
+                    setTimeout(() => {
+                        document.getElementById('importSuccess').style.display = 'none';
+                    }, 3000);
+
+                } catch (error) {
+                    showError('error-import');
+                    console.error('解析错误:', error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 更新投标单位表格
+        function updateBiddersTable() {
+            const tableBody = document.getElementById('biddersTableBody');
+            if (biddersData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #777;">暂无有效投标数据</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            biddersData.forEach((bidder, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><input type="checkbox" class="bidder-checkbox" data-id="${bidder.id}" ${bidder.selected ? 'checked' : ''}></td>
+                    <td>${index + 1}</td>
+                    <td>${bidder.name}</td>
+                    <td>${bidder.price.toFixed(2)} 元</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // 绑定复选框事件
+            document.querySelectorAll('.bidder-checkbox').forEach(checkbox => {
+                checkbox.onchange = function(e) {
+                    const id = parseInt(e.target.dataset.id);
+                    const bidder = biddersData.find(item => item.id === id);
+                    if (bidder) bidder.selected = e.target.checked;
+                };
+            });
+        }
+
+        // 计算商务得分
+        function calculateScores() {
+            resetErrors();
+            
+            // 验证项目名称
+            projectName = projectNameInput.value.trim();
+            if (!projectName) {
+                showError('error-projectName');
+                return;
+            }
+
+            // 获取基础参数
+            const fullScoreWeight = parseFloat(document.getElementById('fullScoreWeight').value);
+            const coefficientC = parseFloat(document.getElementById('coefficientC').value);
+            const higherDeduction = parseFloat(document.getElementById('higherDeduction').value);
+            const lowerDeduction = parseFloat(document.getElementById('lowerDeduction').value);
+
+            // 参数验证
+            if (isNaN(fullScoreWeight) || fullScoreWeight <= 0) {
+                showError('error-fullScoreWeight');
+                return;
+            }
+            if (isNaN(coefficientC) || coefficientC <= 0) {
+                showError('error-coefficientC');
+                return;
+            }
+            if (isNaN(higherDeduction) || higherDeduction < 0) {
+                showError('error-higherDeduction');
+                return;
+            }
+            if (isNaN(lowerDeduction) || lowerDeduction < 0) {
+                showError('error-lowerDeduction');
+                return;
+            }
+            if (biddersData.length === 0) {
+                showError('error-import');
+                return;
+            }
+
+            // 计算基准价
+            const selectedBidders = biddersData.filter(bidder => bidder.selected);
+            if (selectedBidders.length === 0) {
+                alert('请至少选择一家投标单位！');
+                return;
+            }
+
+            const sumPrices = selectedBidders.reduce((sum, bidder) => sum + bidder.price, 0);
+            const avgPrice = sumPrices / selectedBidders.length;
+            const basePrice = avgPrice * coefficientC;
+
+            // 计算每个投标人得分
+            const results = biddersData.map(bidder => {
+                const deviation = ((bidder.price - basePrice) / basePrice) * 100;
+                const absDeviation = Math.abs(deviation);
+                let deduction = 0;
+
+                if (absDeviation > 0) {
+                    deduction = deviation > 0 
+                        ? (absDeviation / 1) * higherDeduction 
+                        : (absDeviation / 1) * lowerDeduction;
+                }
+
+                const finalScore = Math.max(0, fullScoreWeight - deduction);
+
+                return {
+                    name: bidder.name,
+                    price: bidder.price,
+                    deviation: deviation,
+                    deduction: deduction,
+                    score: finalScore
+                };
+            }).sort((a, b) => b.score - a.score);
+
+            // 显示结果
+            displayResults(selectedBidders.length, avgPrice, coefficientC, basePrice, fullScoreWeight, results);
+        }
+
+        // 显示计算结果
+        function displayResults(validCount, avgPrice, coefficientC, basePrice, fullScoreWeight, results) {
+            document.getElementById('displayProjectName').textContent = projectName;
+            document.getElementById('validCount').textContent = validCount;
+            document.getElementById('avgPrice').textContent = avgPrice.toFixed(2);
+            document.getElementById('showCoefficientC').textContent = coefficientC.toFixed(2);
+            document.getElementById('basePrice').textContent = basePrice.toFixed(2);
+            document.getElementById('showFullScore').textContent = fullScoreWeight.toFixed(2);
+
+            const resultsTableBody = document.getElementById('resultsTableBody');
+            resultsTableBody.innerHTML = '';
+
+            results.forEach((result, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${result.name}</td>
+                    <td>${result.price.toFixed(2)} 元</td>
+                    <td>${result.deviation.toFixed(2)}</td>
+                    <td>${result.deduction.toFixed(2)}</td>
+                    <td>${result.score.toFixed(2)}</td>
+                `;
+                resultsTableBody.appendChild(row);
+            });
+
+            resultContainer.style.display = 'block';
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 导出结果（核心修改：PDF改JPG）
+        function exportResults() {
+            const successEl = document.createElement('div');
+            successEl.className = 'success';
+            successEl.textContent = `正在导出${selectedExportFormat.toUpperCase()}文件...`;
+            resultContainer.appendChild(successEl);
+            successEl.style.display = 'block';
+
+            if (selectedExportFormat === 'excel') {
+                exportToExcel();
+                setTimeout(() => {
+                    successEl.textContent = 'Excel文件导出成功！';
+                    setTimeout(() => successEl.remove(), 2000);
+                }, 500);
+            } else {
+                // 导出JPG图片
+                setTimeout(() => {
+                    exportToJPG().then(() => {
+                        successEl.textContent = 'JPG图片导出成功！';
+                    }).catch(() => {
+                        successEl.textContent = 'JPG导出失败，请重试！';
+                        successEl.style.color = '#e74c3c';
+                    }).finally(() => {
+                        setTimeout(() => successEl.remove(), 2000);
+                    });
+                }, 1000);
+            }
+        }
+
+        // 导出Excel（保持不变）
+        function exportToExcel() {
+            const headerData = [
+                [projectName],
+                [''],
+                ['商务得分计算汇总：'],
+                [`有效报价数量：${document.getElementById('validCount').textContent}`],
+                [`算数平均值：${document.getElementById('avgPrice').textContent} 元`],
+                [`抽取系数：${document.getElementById('showCoefficientC').textContent}`],
+                [`评分基准价：${document.getElementById('basePrice').textContent} 元`],
+                [`满分权重：${document.getElementById('showFullScore').textContent}`],
+                [''],
+                ['序号', '投标人', '投标报价', '偏差(%)', '扣分值', '商务得分']
+            ];
+
+            const tableRows = [];
+            document.querySelectorAll('#resultsTableBody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                tableRows.push(Array.from(cells).map(cell => cell.textContent));
+            });
+
+            const allData = headerData.concat(tableRows);
+            const ws = XLSX.utils.aoa_to_sheet(allData);
+            ws['!cols'] = [{wch:8},{wch:25},{wch:18},{wch:18},{wch:10},{wch:10}];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '商务得分结果');
+            XLSX.writeFile(wb, `${projectName}-商务得分结果.xlsx`);
+        }
+
+        // 新增：导出JPG图片（替代原PDF导出）
+        function exportToJPG() {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    // 将容器内容转为Canvas
+                    const canvas = await html2canvas(pdfExportContainer, {
+                        scale: 2,          // 2倍分辨率，保证图片清晰
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        letterRendering: true, // 文字抗锯齿
+                        logging: false
+                    });
+
+                    // 创建下载链接
+                    const link = document.createElement('a');
+                    // 将Canvas转为JPG格式的base64数据
+                    link.href = canvas.toDataURL('image/jpeg', 1.0); // 1.0是最高质量
+                    // 设置下载文件名
+                    link.download = `${projectName}-商务得分结果.jpg`;
+                    // 触发下载
+                    link.click();
+                    // 移除临时链接
+                    link.remove();
+
+                    resolve();
+                } catch (error) {
+                    console.error('JPG导出失败:', error);
+                    reject(error);
+                }
+            });
+        }
+
+        // 重置所有
+        function resetAll() {
+            biddersData = [];
+            projectName = '';
+            selectedExportFormat = 'excel';
+
+            // 清空输入框
+            projectNameInput.value = '';
+            document.getElementById('fullScoreWeight').value = '';
+            document.getElementById('coefficientC').value = '';
+            document.getElementById('higherDeduction').value = '';
+            document.getElementById('lowerDeduction').value = '';
+
+            // 重置UI
+            updateBiddersTable();
+            document.querySelectorAll('.export-option').forEach(opt => {
+                opt.classList.remove('active');
+                if (opt.dataset.format === 'excel') opt.classList.add('active');
+            });
+            resultContainer.style.display = 'none';
+            resetErrors();
+        }
+
+        // 错误提示
+        function showError(errorId) {
+            const el = document.getElementById(errorId);
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        function resetErrors() {
+            document.querySelectorAll('.error').forEach(el => el.style.display = 'none');
+        }
+    </script>
+</body>
+</html>
